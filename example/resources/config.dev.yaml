@@ -9,7 +9,7 @@ server:
   idleTimeout: 60
   shutdownTimeout: 10
   maxHeaderBytes: 1048576
-  maxBodyBytes: 10485760       # request body limit (default 10 MiB)
+  maxBodyBytes: 10485760       # request body limit (default 10 MiB, max 500 MiB)
   trustedProxies: []              # set trusted gateway CIDRs in production
 
 security:

@@ -85,6 +85,31 @@ func TestValidateAllowsLocalPlaintextTransportsByDefault(t *testing.T) {
 	}
 }
 
+func TestValidateMaxBodyBytes(t *testing.T) {
+	tests := []struct {
+		name      string
+		maxBytes  int
+		wantError bool
+	}{
+		{name: "default", maxBytes: 0},
+		{name: "500 MiB", maxBytes: 500 << 20},
+		{name: "over 500 MiB", maxBytes: (500 << 20) + 1, wantError: true},
+		{name: "negative", maxBytes: -1, wantError: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := &Config{Server: ServerConfig{Name: "svc", Addr: ":8080", MaxBodyBytes: tt.maxBytes}}
+			err := cfg.Validate()
+			if tt.wantError && err == nil {
+				t.Fatal("expected maxBodyBytes validation error")
+			}
+			if !tt.wantError && err != nil {
+				t.Fatalf("valid maxBodyBytes rejected: %v", err)
+			}
+		})
+	}
+}
+
 func TestValidateRequireTLSRejectsPlaintextTransports(t *testing.T) {
 	tests := []struct {
 		name string

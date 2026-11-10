@@ -449,7 +449,7 @@ server:
   idleTimeout: 60
   shutdownTimeout: 10
   maxHeaderBytes: 1048576
-  maxBodyBytes: 10485760       # 请求体上限，默认 10 MiB
+  maxBodyBytes: 10485760       # 默认 10 MiB；配置上限 500 MiB
   trustedProxies: []      # 仅配置可信反向代理 CIDR
 
 security:

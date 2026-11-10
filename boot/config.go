@@ -142,7 +142,7 @@ type ServerConfig struct {
 	IdleTimeout       int      `mapstructure:"idleTimeout"`       // seconds, default 60
 	ShutdownTimeout   int      `mapstructure:"shutdownTimeout"`   // seconds, default 10
 	MaxHeaderBytes    int      `mapstructure:"maxHeaderBytes"`    // default 1 MiB
-	MaxBodyBytes      int      `mapstructure:"maxBodyBytes"`      // default 10 MiB
+	MaxBodyBytes      int      `mapstructure:"maxBodyBytes"`      // default 10 MiB; configurable up to 500 MiB
 	TrustedProxies    []string `mapstructure:"trustedProxies"`    // explicit reverse-proxy CIDRs
 }
 
@@ -454,8 +454,8 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("diagnostics.pprof.tls caFile is required when requireClientCert is enabled")
 		}
 	}
-	if c.Server.MaxBodyBytes < 0 || c.Server.MaxBodyBytes > 256<<20 {
-		return fmt.Errorf("server.maxBodyBytes must be between 0 and 268435456")
+	if c.Server.MaxBodyBytes < 0 || c.Server.MaxBodyBytes > 500<<20 {
+		return fmt.Errorf("server.maxBodyBytes must be between 0 and 524288000")
 	}
 	if c.Server.MaxHeaderBytes < 0 || c.Server.MaxHeaderBytes > 16<<20 {
 		return fmt.Errorf("server.maxHeaderBytes must be between 0 and 16777216")
