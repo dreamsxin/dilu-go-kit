@@ -676,6 +676,19 @@ REMOTE_NODE=node-2 SERVER_ADDR=:7802 SERVER_ADVERTISE_ADDR=10.0.1.6:7802 ./mf-us
 密码、token、JWT secret 不要提交到 YAML 或远程配置。release/production 模式会拒绝
 YAML 内联敏感值，远程配置在所有模式都会拒绝 DSN/password/secret/token。环境变量覆盖优先级最高：
 
+内联密钥检查针对环境变量覆盖前的原始 YAML。启动时即使远程层把模式切换为
+release/production，也应按最终模式检查这份原始配置，不能对已注入环境变量的
+合并配置再次执行内联检查。远程层在合并前逐层拒绝敏感值，环境变量注入后仍执行
+完整配置校验（例如 JWT 长度、issuer/audience 和 TLS 策略）。检查失败应终止启动，
+不能退回 debug。此修复不涉及数据库结构或公开接口变化。
+
+回归验证：`go test ./boot -run 'TestNewRelease|TestReleaseInline|TestRemoteSensitive'`、
+`go test ./...`、`go vet ./...`、`go mod verify` 和 `git diff --check`；CGO 可用时
+运行 `go test -race ./...`。测试只用虚构凭据和本地拒绝连接端点，检查 env 密钥能够
+通过 release 初始化、内联密钥即使有 env 覆盖仍被拒绝、远程模式变化不能绕过检查。
+集成服务还需构建 Linux 目标，在授权服务器上以 release + 环境变量实际启动并核验
+`/health`、`/ready` 与认证边界；单元测试不代表生产数据库连接已验证。
+
 | 环境变量 | 覆盖字段 |
 | --- | --- |
 | `DATABASE_DSN` | 所有 `database.*.dsn` |
@@ -695,3 +708,13 @@ YAML 内联敏感值，远程配置在所有模式都会拒绝 DSN/password/secr
 
 `DATABASE_DSN` 会覆盖所有数据库。多库服务不要设置它，应只使用
 `DATABASE_<NAME>_DSN` 逐库注入。
+
+2026-12-11 release 环境变量回归修复验证：新增启动测试先复现重复校验误报，修复后
+通过 env 密钥、通用/命名 DSN、YAML 拒绝、远程密钥拒绝、远程模式切换以及最终 JWT
+长度校验。`go vet ./...`、`go mod verify`、`git diff --check` 通过。完整测试除现有
+Windows `buildinfo/TestLinkedBinary` 的无 `.exe` 路径用例外均通过；未修改该无关用例。
+竞态检查因 CGO 关闭且缺少 Windows C 编译器未运行成功；`govulncheck@v1.1.4` 在
+x/tools 中 `panic: Int`，未完成漏洞评估。Browser Server 使用临时 modfile 引用此
+本地修复源码，Proto lint/generate、完整 Go 测试、vet、模块校验和 Linux amd64 构建
+通过；授权目标已以 release + production 启动，health/ready 为 200，未认证后台
+请求为 401。补丁尚未发布成新的 kit 版本。

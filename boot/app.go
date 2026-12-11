@@ -179,10 +179,12 @@ func (a *App) SetReadinessCacheTTL(ttl time.Duration) {
 
 // New creates an App from a config file path.
 func New(cfgPath string) (*App, error) {
-	cfg, err := LoadBaseConfig(cfgPath)
+	fileCfg, err := readBaseConfig(cfgPath)
 	if err != nil {
 		return nil, err
 	}
+	cfg := cloneConfig(fileCfg)
+	applyEnvOverrides(cfg)
 	localCfg := cloneConfig(cfg)
 	// Validate the local transport policy before contacting a registry for
 	// remote configuration. This prevents requireTLS=true from first fetching
@@ -198,7 +200,11 @@ func New(cfgPath string) (*App, error) {
 		}
 		applyEnvOverrides(cfg)
 	}
-	if err := cfg.validateInlineSecrets(); err != nil {
+	// Remote layers reject their own secrets before merging. Recheck the raw
+	// YAML using the final mode in case a remote layer enables release mode;
+	// the effective config already contains legitimate environment secrets.
+	fileCfg.Server.Mode = cfg.Server.Mode
+	if err := fileCfg.validateInlineSecrets(); err != nil {
 		return nil, err
 	}
 	if err := cfg.Validate(); err != nil {

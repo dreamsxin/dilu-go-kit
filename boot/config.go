@@ -218,6 +218,17 @@ func LoadConfig(path string, cfg any) error {
 
 // LoadBaseConfig is a convenience wrapper that loads into a *Config.
 func LoadBaseConfig(path string) (*Config, error) {
+	cfg, err := readBaseConfig(path)
+	if err != nil {
+		return nil, err
+	}
+	applyEnvOverrides(cfg)
+	return cfg, nil
+}
+
+// readBaseConfig retains the YAML values so inline-secret policy is checked
+// against their source, never against credentials injected from the environment.
+func readBaseConfig(path string) (*Config, error) {
 	v := viper.New()
 	v.SetConfigFile(path)
 	ext := filepath.Ext(path)
@@ -234,7 +245,6 @@ func LoadBaseConfig(path string) (*Config, error) {
 	if err := cfg.validateInlineSecrets(); err != nil {
 		return nil, err
 	}
-	applyEnvOverrides(&cfg)
 	return &cfg, nil
 }
 
